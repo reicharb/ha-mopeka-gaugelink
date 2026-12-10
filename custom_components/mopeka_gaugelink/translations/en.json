@@ -1,0 +1,21 @@
+{
+  "config": {
+    "flow_title": "GaugeLink {address}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Confirm GaugeLink",
+        "description": "Set up the GaugeLink candidate at {address} for packet diagnostics?"
+      },
+      "user": {
+        "title": "Select your GaugeLink",
+        "description": "Select the device advertising the observed GaugeLink signature.",
+        "data": {"address": "Bluetooth address"}
+      }
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "not_supported": "The packet does not match the observed GaugeLink format.",
+      "no_devices_found": "No unconfigured GaugeLink candidates are in the Bluetooth cache."
+    }
+  }
+}

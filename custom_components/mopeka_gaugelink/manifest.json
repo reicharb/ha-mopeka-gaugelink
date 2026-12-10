@@ -1,0 +1,21 @@
+{
+  "domain": "mopeka_gaugelink",
+  "name": "Mopeka GaugeLink BLE (Preview)",
+  "bluetooth": [
+    {
+      "connectable": false,
+      "manufacturer_data_start": [19],
+      "manufacturer_id": 3196,
+      "service_uuid": "0000fee5-0000-1000-8000-00805f9b34fb"
+    }
+  ],
+  "codeowners": ["@reicharb"],
+  "config_flow": true,
+  "dependencies": ["bluetooth"],
+  "documentation": "https://github.com/reicharb/ha-mopeka-gaugelink",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/reicharb/ha-mopeka-gaugelink/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
