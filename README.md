@@ -1,8 +1,11 @@
 # Mopeka GaugeLink BLE for Home Assistant — protocol preview
 
 Discover a GaugeLink BLE candidate through Home Assistant's Bluetooth integration
-and download a masked packet sample. This preview creates a device, **not a tank
-level sensor**. It does not interpret battery, temperature, or fill percentage.
+and download a masked packet sample. The device has two diagnostic entities:
+**Bluetooth signal strength** (dBm at the receiving scanner) and **Last seen**
+(the time Home Assistant last received a matching advertisement). They keep the
+last observation if the gauge goes quiet and may be unknown after startup until
+a packet arrives. This preview does not interpret battery, temperature, or fill percentage.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 

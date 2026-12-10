@@ -1,4 +1,10 @@
 {
+  "entity": {
+    "sensor": {
+      "signal_strength": {"name": "Bluetooth signal strength"},
+      "last_seen": {"name": "Last seen"}
+    }
+  },
   "config": {
     "flow_title": "GaugeLink {address}",
     "step": {

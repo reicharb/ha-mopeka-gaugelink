@@ -1,0 +1,81 @@
+"""Diagnostics derived from Bluetooth reception, not from tank data."""
+
+from datetime import timedelta
+
+from homeassistant.components import bluetooth
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .protocol import diagnostic_frame
+
+SENSORS = (
+    SensorEntityDescription(
+        key="signal_strength",
+        translation_key="signal_strength",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement="dBm",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="last_seen",
+        translation_key="last_seen",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    """Attach diagnostic entities to the already confirmed device."""
+    assert entry.unique_id is not None
+    async_add_entities(GaugeLinkSensor(entry.unique_id, desc) for desc in SENSORS)
+
+
+class GaugeLinkSensor(SensorEntity):
+    """Show the last matching reception from any scanner for this device."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_native_value = None
+
+    def __init__(self, address: str, description: SensorEntityDescription) -> None:
+        self.entity_description = description
+        self._address = address
+        self._last_frame_time = float("-inf")
+        self._attr_unique_id = f"{address}_{description.key}"
+        self._attr_device_info = DeviceInfo(connections={(CONNECTION_BLUETOOTH, address)})
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(bluetooth.async_register_advertisement_callback(
+            self.hass, self._on_frame, self._address
+        ))
+        info = bluetooth.async_last_service_info(self.hass, self._address, connectable=False)
+        if info is not None:
+            self._on_frame(info)
+
+    @callback
+    def _on_frame(self, info: bluetooth.BluetoothServiceInfoBleak) -> None:
+        if (
+            info.address != self._address
+            or info.time <= self._last_frame_time
+            or bluetooth.async_advertisement_restored(self.hass, info)
+            or diagnostic_frame(info.manufacturer_data, info.service_uuids) is None
+        ):
+            return
+        self._last_frame_time = info.time
+        if self.entity_description.key == "signal_strength":
+            value = info.rssi
+        else:
+            age = max(0, bluetooth.MONOTONIC_TIME() - info.time)
+            value = (dt_util.utcnow() - timedelta(seconds=age)).replace(microsecond=0)
+        if value != self._attr_native_value:
+            self._attr_native_value = value
+            self.async_write_ha_state()
