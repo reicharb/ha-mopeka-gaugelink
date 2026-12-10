@@ -14,6 +14,11 @@ def estimate_from_frame(data: bytes) -> tuple[int, int | None]:
     return raw, percent if 0 <= percent <= 100 else None
 
 
+def estimated_temperature_c(data: bytes) -> int:
+    """Test the Pro-family temperature mapping on a validated GaugeLink packet."""
+    return (data[2] & 0x7F) - 40
+
+
 def diagnostic_frame(
     manufacturer_data: Mapping[int, bytes], service_uuids: Collection[str]
 ) -> str | None:

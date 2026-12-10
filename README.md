@@ -5,7 +5,8 @@ and download a masked packet sample. The device has two diagnostic entities:
 **Bluetooth signal strength** (dBm at the receiving scanner) and **Last seen**
 (the time Home Assistant last received a matching advertisement). They keep the
 last observation if the gauge goes quiet and may be unknown after startup until
-a packet arrives. It also exposes **Tank level estimate (experimental)**.
+a packet arrives. It also exposes **Tank level estimate (experimental)** and
+**Temperature estimate (experimental)**, two interpretations of overlapping bytes.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
@@ -18,9 +19,17 @@ predicts 68%; the estimate cannot represent levels below 22% with this formula.
 A prediction outside 0–100% displays as `unknown`, with the raw value retained.
 
 On the GaugeLink device page, open the estimate and expand **Attributes** to
-find `raw_reading`. For a useful comparison on any installation, record the
-app's update time and percentage alongside **Last seen**, `raw_reading`, and
+find `raw_reading` and `masked_packet` (the latest matching packet, with the
+address suffix hidden). For a useful comparison, record these attributes and the
+app's update time and percentage alongside **Last seen** and
 the estimated percentage. No Pro Plus sensor is needed for this comparison.
+
+The temperature estimate uses `(byte[2] & 0x7F) - 40` °C, borrowing the Pro
+family's formula. Home Assistant displays the configured temperature unit:
+byte 44 gives 4.0°C or 39.2°F. This mapping is unverified for GaugeLink. The
+level and temperature estimates are not independent measurements. In one test
+the app stayed at 66.5% while raw moved from 44 to 42; on another tank raw 52
+predicted 74% while the app showed 29%.
 
 ## Install (Home Assistant 2026.12+)
 

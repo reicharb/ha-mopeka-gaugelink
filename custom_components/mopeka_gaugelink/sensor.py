@@ -3,15 +3,15 @@
 from datetime import timedelta
 
 from homeassistant.components import bluetooth
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .protocol import COMPANY, diagnostic_frame, estimate_from_frame
+from .protocol import COMPANY, diagnostic_frame, estimate_from_frame, estimated_temperature_c
 
 SENSORS = (
     SensorEntityDescription(
@@ -20,6 +20,14 @@ SENSORS = (
         native_unit_of_measurement="%",
         suggested_display_precision=1,
         icon="mdi:gauge",
+    ),
+    SensorEntityDescription(
+        key="temperature_estimate",
+        translation_key="temperature_estimate",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
     ),
     SensorEntityDescription(
         key="signal_strength",
@@ -74,16 +82,20 @@ class GaugeLinkSensor(SensorEntity):
             info.address != self._address
             or info.time <= self._last_frame_time
             or bluetooth.async_advertisement_restored(self.hass, info)
-            or diagnostic_frame(info.manufacturer_data, info.service_uuids) is None
         ):
+            return
+        masked = diagnostic_frame(info.manufacturer_data, info.service_uuids)
+        if masked is None:
             return
         self._last_frame_time = info.time
         attributes_changed = False
         if self.entity_description.key == "tank_level_estimate":
             raw, value = estimate_from_frame(info.manufacturer_data[COMPANY])
-            attributes = {"raw_reading": raw}
+            attributes = {"raw_reading": raw, "masked_packet": masked}
             attributes_changed = self.extra_state_attributes != attributes
             self._attr_extra_state_attributes = attributes
+        elif self.entity_description.key == "temperature_estimate":
+            value = estimated_temperature_c(info.manufacturer_data[COMPANY])
         elif self.entity_description.key == "signal_strength":
             value = info.rssi
         else:
