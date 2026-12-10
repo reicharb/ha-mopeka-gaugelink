@@ -1,6 +1,7 @@
 {
   "entity": {
     "sensor": {
+      "tank_level_estimate": {"name": "Tank level estimate (experimental)"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
     }

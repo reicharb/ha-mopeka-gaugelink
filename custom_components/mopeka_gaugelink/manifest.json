@@ -17,5 +17,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/reicharb/ha-mopeka-gaugelink/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

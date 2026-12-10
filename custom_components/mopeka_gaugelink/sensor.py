@@ -1,4 +1,4 @@
-"""Diagnostics derived from Bluetooth reception, not from tank data."""
+"""GaugeLink reception diagnostics and experimental tank level."""
 
 from datetime import timedelta
 
@@ -11,9 +11,15 @@ from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceIn
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .protocol import diagnostic_frame
+from .protocol import COMPANY, diagnostic_frame, estimate_from_frame
 
 SENSORS = (
+    SensorEntityDescription(
+        key="tank_level_estimate",
+        translation_key="tank_level_estimate",
+        native_unit_of_measurement="%",
+        icon="mdi:gauge",
+    ),
     SensorEntityDescription(
         key="signal_strength",
         translation_key="signal_strength",
@@ -71,11 +77,17 @@ class GaugeLinkSensor(SensorEntity):
         ):
             return
         self._last_frame_time = info.time
-        if self.entity_description.key == "signal_strength":
+        attributes_changed = False
+        if self.entity_description.key == "tank_level_estimate":
+            raw, value = estimate_from_frame(info.manufacturer_data[COMPANY])
+            attributes = {"raw_reading": raw}
+            attributes_changed = self.extra_state_attributes != attributes
+            self._attr_extra_state_attributes = attributes
+        elif self.entity_description.key == "signal_strength":
             value = info.rssi
         else:
             age = max(0, bluetooth.MONOTONIC_TIME() - info.time)
             value = (dt_util.utcnow() - timedelta(seconds=age)).replace(microsecond=0)
-        if value != self._attr_native_value:
+        if attributes_changed or value != self._attr_native_value:
             self._attr_native_value = value
             self.async_write_ha_state()
