@@ -18,6 +18,7 @@ SENSORS = (
         key="tank_level_estimate",
         translation_key="tank_level_estimate",
         native_unit_of_measurement="%",
+        suggested_display_precision=1,
         icon="mdi:gauge",
     ),
     SensorEntityDescription(
