@@ -5,6 +5,7 @@ from collections.abc import Collection, Mapping
 DOMAIN = "mopeka_gaugelink"
 COMPANY = 0x0C7C
 SERVICE = "0000fee5-0000-1000-8000-00805f9b34fb"
+CONF_CALIBRATION_POINTS = "calibration_points"
 
 
 def estimate_from_frame(data: bytes) -> tuple[int, int | None]:
@@ -17,6 +18,46 @@ def estimate_from_frame(data: bytes) -> tuple[int, int | None]:
 def estimated_temperature_c(data: bytes) -> int:
     """Test the Pro-family temperature mapping on a validated GaugeLink packet."""
     return (data[2] & 0x7F) - 40
+
+
+def parse_calibration_points(value: str) -> tuple[tuple[int, float], ...]:
+    """Parse comma-separated raw:percentage pairs for one physical gauge."""
+    if not value.strip():
+        return ()
+
+    points: list[tuple[int, float]] = []
+    try:
+        for pair in value.split(","):
+            raw_text, percent_text = pair.strip().split(":")
+            raw = int(raw_text.strip())
+            percent = float(percent_text.strip())
+            if not 0 <= raw <= 0xFFFF or not 0 <= percent <= 100:
+                raise ValueError
+            points.append((raw, percent))
+    except (TypeError, ValueError) as err:
+        raise ValueError(
+            "Use comma-separated raw:percent pairs, for example 44:66.5, 51:67.5"
+        ) from err
+
+    points.sort()
+    if len(points) < 2 or len({raw for raw, _ in points}) != len(points):
+        raise ValueError("Enter at least two points with different raw readings")
+    return tuple(points)
+
+
+def interpolate_calibration(
+    raw: int, points: tuple[tuple[int, float], ...]
+) -> float | None:
+    """Interpolate within the calibrated range; never extrapolate."""
+    if len(points) < 2 or raw < points[0][0] or raw > points[-1][0]:
+        return None
+
+    for (raw_low, percent_low), (raw_high, percent_high) in zip(points, points[1:]):
+        if raw_low <= raw <= raw_high:
+            fraction = (raw - raw_low) / (raw_high - raw_low)
+            return round(percent_low + fraction * (percent_high - percent_low), 1)
+
+    return None
 
 
 def diagnostic_frame(

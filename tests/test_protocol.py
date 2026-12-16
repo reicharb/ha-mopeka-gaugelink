@@ -5,10 +5,47 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components/mopeka_gaugelink"))
-from protocol import COMPANY, SERVICE, diagnostic_frame, estimate_from_frame, estimated_temperature_c
+from protocol import (
+    COMPANY,
+    SERVICE,
+    diagnostic_frame,
+    estimate_from_frame,
+    estimated_temperature_c,
+    interpolate_calibration,
+    parse_calibration_points,
+)
 
 
 class GaugeLinkFrames(unittest.TestCase):
+    def test_calibration_interpolates_and_rounds(self):
+        points = parse_calibration_points("51:67.5, 44:66.5, 60:70")
+        self.assertEqual(points, ((44, 66.5), (51, 67.5), (60, 70.0)))
+        self.assertEqual(interpolate_calibration(44, points), 66.5)
+        self.assertEqual(interpolate_calibration(47, points), 66.9)
+        self.assertEqual(interpolate_calibration(51, points), 67.5)
+        self.assertEqual(interpolate_calibration(56, points), 68.9)
+
+    def test_calibration_does_not_extrapolate(self):
+        points = ((44, 66.5), (51, 67.5))
+        self.assertIsNone(interpolate_calibration(43, points))
+        self.assertIsNone(interpolate_calibration(52, points))
+        self.assertIsNone(interpolate_calibration(44, ()))
+        self.assertIsNone(interpolate_calibration(44, ((44, 66.5),)))
+
+    def test_calibration_validation(self):
+        self.assertEqual(parse_calibration_points(""), ())
+        for invalid in (
+            "44:66.5",
+            "44:66.5,44:70",
+            "-1:20,10:30",
+            "1:-1,2:20",
+            "1:20,2:101",
+            "one:20,two:30",
+            "1:20;2:30",
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                parse_calibration_points(invalid)
+
     def test_temperature_uses_low_seven_bits_of_byte_two_only(self):
         for field, neighbor, expected in [(44, 0, 4), (0xAC, 1, 4), (38, 0, -2)]:
             frame = bytes([0x13, 0xBF, field, neighbor]) + bytes(7)

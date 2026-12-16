@@ -1,7 +1,8 @@
 {
   "entity": {
     "sensor": {
-      "tank_level_estimate": {"name": "Tank level estimate (experimental)"},
+      "tank_level_estimate": {"name": "Tank level estimate (uncalibrated)"},
+      "tank_level_calibrated": {"name": "Tank level (calibrated)"},
       "temperature_estimate": {"name": "Temperature estimate (experimental)"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
@@ -24,6 +25,20 @@
       "already_configured": "This device is already configured.",
       "not_supported": "The packet does not match the observed GaugeLink format.",
       "no_devices_found": "No unconfigured GaugeLink candidates are in the Bluetooth cache."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tank level calibration",
+        "description": "Enter raw:percent pairs observed on this GaugeLink and the phone app, such as 44:66.5, 51:67.5. At least two different raw readings are required. The calibrated entity is unknown outside the entered range.",
+        "data": {
+          "calibration_points": "Calibration points (raw:percent)"
+        }
+      }
+    },
+    "error": {
+      "invalid_calibration": "Enter at least two valid pairs, for example 44:66.5, 51:67.5. Raw readings must be different and percentages must be from 0 to 100."
     }
   }
 }

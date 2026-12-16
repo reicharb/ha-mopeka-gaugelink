@@ -5,14 +5,14 @@ and download a masked packet sample. The device has two diagnostic entities:
 **Bluetooth signal strength** (dBm at the receiving scanner) and **Last seen**
 (the time Home Assistant last received a matching advertisement). They keep the
 last observation if the gauge goes quiet and may be unknown after startup until
-a packet arrives. It also exposes **Tank level estimate (experimental)** and
-**Temperature estimate (experimental)**, two interpretations of overlapping bytes.
+a packet arrives. It also exposes **Tank level estimate (uncalibrated)**,
+**Tank level (calibrated)**, and **Temperature estimate (experimental)**.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
-## Compare the experimental estimate with the app
+## Compare the estimates with the app
 
-The estimate reads manufacturer bytes 2–3 (zero-based, unsigned little-endian)
+The uncalibrated estimate reads manufacturer bytes 2–3 (zero-based, unsigned little-endian)
 and adds 22. In one capture, raw **45** coincided with **67%** in the GaugeLink
 phone app. Neither the field nor its scale is verified. For example, raw 46
 predicts 68%; the estimate cannot represent levels below 22% with this formula.
@@ -23,6 +23,23 @@ find `raw_reading` and `masked_packet` (the latest matching packet, with the
 address suffix hidden). For a useful comparison, record these attributes and the
 app's update time and percentage alongside **Last seen** and
 the estimated percentage. No Pro Plus sensor is needed for this comparison.
+
+## Calibrate tank level per GaugeLink
+
+Open the integration entry's **Configure** options and enter comma-separated
+`raw:percent` pairs captured from the same GaugeLink and phone app, for example:
+
+```text
+44:66.5, 51:67.5
+```
+
+The calibrated sensor linearly interpolates between the supplied points and
+displays `unknown` below the lowest or above the highest calibrated raw value.
+It does not extrapolate or clamp. Use points from across the useful operating
+range for better coverage; two nearby readings calibrate only a narrow band.
+Each gauge needs its own calibration because mechanical dial scales can differ.
+Leave the options field empty to disable calibration. The uncalibrated
+`raw + 22` entity remains available separately for comparison.
 
 The temperature estimate uses `(byte[2] & 0x7F) - 40` °C, borrowing the Pro
 family's formula. Home Assistant displays the configured temperature unit:

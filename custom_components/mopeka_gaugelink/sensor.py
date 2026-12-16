@@ -11,12 +11,27 @@ from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceIn
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .protocol import COMPANY, diagnostic_frame, estimate_from_frame, estimated_temperature_c
+from .protocol import (
+    COMPANY,
+    CONF_CALIBRATION_POINTS,
+    diagnostic_frame,
+    estimate_from_frame,
+    estimated_temperature_c,
+    interpolate_calibration,
+    parse_calibration_points,
+)
 
 SENSORS = (
     SensorEntityDescription(
         key="tank_level_estimate",
         translation_key="tank_level_estimate",
+        native_unit_of_measurement="%",
+        suggested_display_precision=1,
+        icon="mdi:gauge",
+    ),
+    SensorEntityDescription(
+        key="tank_level_calibrated",
+        translation_key="tank_level_calibrated",
         native_unit_of_measurement="%",
         suggested_display_precision=1,
         icon="mdi:gauge",
@@ -50,7 +65,15 @@ async def async_setup_entry(
 ) -> None:
     """Attach diagnostic entities to the already confirmed device."""
     assert entry.unique_id is not None
-    async_add_entities(GaugeLinkSensor(entry.unique_id, desc) for desc in SENSORS)
+    try:
+        points = parse_calibration_points(
+            entry.options.get(CONF_CALIBRATION_POINTS, "")
+        )
+    except ValueError:
+        points = ()
+    async_add_entities(
+        GaugeLinkSensor(entry.unique_id, desc, points) for desc in SENSORS
+    )
 
 
 class GaugeLinkSensor(SensorEntity):
@@ -60,9 +83,15 @@ class GaugeLinkSensor(SensorEntity):
     _attr_should_poll = False
     _attr_native_value = None
 
-    def __init__(self, address: str, description: SensorEntityDescription) -> None:
+    def __init__(
+        self,
+        address: str,
+        description: SensorEntityDescription,
+        calibration_points: tuple[tuple[int, float], ...] = (),
+    ) -> None:
         self.entity_description = description
         self._address = address
+        self._calibration_points = calibration_points
         self._last_frame_time = float("-inf")
         self._attr_unique_id = f"{address}_{description.key}"
         self._attr_device_info = DeviceInfo(connections={(CONNECTION_BLUETOOTH, address)})
@@ -89,11 +118,23 @@ class GaugeLinkSensor(SensorEntity):
             return
         self._last_frame_time = info.time
         attributes_changed = False
-        if self.entity_description.key == "tank_level_estimate":
+        if self.entity_description.key in (
+            "tank_level_estimate",
+            "tank_level_calibrated",
+        ):
             raw, value = estimate_from_frame(info.manufacturer_data[COMPANY])
-            attributes = {"raw_reading": raw, "masked_packet": masked}
+            attributes = {
+                "raw_reading": raw,
+                "masked_packet": masked,
+                "calibration_points": [
+                    {"raw": point_raw, "percent": percent}
+                    for point_raw, percent in self._calibration_points
+                ],
+            }
             attributes_changed = self.extra_state_attributes != attributes
             self._attr_extra_state_attributes = attributes
+            if self.entity_description.key == "tank_level_calibrated":
+                value = interpolate_calibration(raw, self._calibration_points)
         elif self.entity_description.key == "temperature_estimate":
             value = estimated_temperature_c(info.manufacturer_data[COMPANY])
         elif self.entity_description.key == "signal_strength":
