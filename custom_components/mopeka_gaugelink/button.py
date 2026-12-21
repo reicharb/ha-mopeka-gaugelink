@@ -14,7 +14,6 @@ from homeassistant.util import dt as dt_util
 
 from .protocol import (
     COMPANY,
-    COMPARISON_MAX_APP_AGE_SECONDS,
     COMPARISON_MAX_PACKET_AGE_SECONDS,
     DOMAIN,
     diagnostic_frame,
@@ -81,15 +80,6 @@ class CaptureComparisonButton(ButtonEntity):
             return
 
         app_age = max(0, bluetooth.MONOTONIC_TIME() - app_entered_at)
-        if app_age > COMPARISON_MAX_APP_AGE_SECONDS:
-            self._publish(
-                {
-                    "status": "phone_reading_stale",
-                    "captured_at": captured_at.isoformat(),
-                    "phone_reading_age_seconds": round(app_age, 1),
-                }
-            )
-            return
 
         info = bluetooth.async_last_service_info(
             self.hass, self._address, connectable=False

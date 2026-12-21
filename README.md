@@ -44,13 +44,14 @@ are deduplicated); it has no unit and does not convert the value to a percentage
 
 ## Capture a phone-app comparison
 
-When the Co-Pilot app shows a fresh tank percentage, enter that value in
-**Phone app level input** and press **Capture comparison sample** within two
-minutes. The button saves the app percentage with the latest matching BLE
-payload, RSSI, and packet age in the sample sensor's attributes/history. It only
-accepts a packet received within the last 10 seconds. If the sample sensor's
-`status` says `packet_stale`, try the capture button again; if it says
-`phone_reading_stale`, enter the app value again first.
+When the Co-Pilot app shows the reading you want to compare, enter that value in
+**Phone app level input** and press **Capture comparison sample**. The button
+saves the app percentage with the latest matching BLE payload, RSSI, and packet
+age in the sample sensor's attributes/history. It only accepts a packet received
+within the last 10 seconds. The sample also records how long ago the phone value
+was entered, so confirm the displayed input is the reading you intend to pair.
+If `status` says `packet_stale`, try the capture button again after a recent
+advertisement arrives.
 
 This is a manual label plus a passive advertisement capture. It does not record
 the phone's GATT exchange or prove which packet field the app uses.
