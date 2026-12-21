@@ -23,6 +23,7 @@ from .protocol import (
     estimated_temperature_c,
     interpolate_calibration,
     parse_calibration_points,
+    payload_byte_09,
 )
 
 SENSORS = (
@@ -53,6 +54,12 @@ SENSORS = (
         translation_key="raw_advertisement",
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:bluetooth",
+    ),
+    SensorEntityDescription(
+        key="payload_byte_09",
+        translation_key="payload_byte_09",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:counter",
     ),
     SensorEntityDescription(
         key="signal_strength",
@@ -170,6 +177,8 @@ class GaugeLinkSensor(SensorEntity):
             value = estimated_temperature_c(info.manufacturer_data[COMPANY])
         elif self.entity_description.key == "raw_advertisement":
             value = masked
+        elif self.entity_description.key == "payload_byte_09":
+            value = payload_byte_09(info.manufacturer_data[COMPANY])
         elif self.entity_description.key == "signal_strength":
             value = info.rssi
         else:

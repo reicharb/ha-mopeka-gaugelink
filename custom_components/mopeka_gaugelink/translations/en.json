@@ -5,6 +5,7 @@
       "tank_level_calibrated": {"name": "Tank level (calibrated candidate)"},
       "temperature_estimate": {"name": "Temperature guess (unverified)"},
       "raw_advertisement": {"name": "Advertisement payload (masked)"},
+      "payload_byte_09": {"name": "Payload byte 9 (unverified)"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
     }

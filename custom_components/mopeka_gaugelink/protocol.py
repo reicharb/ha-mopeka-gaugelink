@@ -30,6 +30,13 @@ def calibration_reading(data: bytes, source: str) -> int:
     return int.from_bytes(data[2:4], "little")
 
 
+def payload_byte_09(data: bytes) -> int:
+    """Return payload offset 9 as an uninterpreted byte value."""
+    if len(data) != 11:
+        raise ValueError("Expected an 11-byte GaugeLink manufacturer payload")
+    return data[9]
+
+
 def estimated_temperature_c(data: bytes) -> int:
     """Test the Pro-family temperature mapping on a validated GaugeLink packet."""
     return (data[2] & 0x7F) - 40

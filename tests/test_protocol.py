@@ -17,10 +17,17 @@ from protocol import (
     interpolate_calibration,
     parse_calibration_points,
     diagnostic_payload_bytes,
+    payload_byte_09,
 )
 
 
 class GaugeLinkFrames(unittest.TestCase):
+    def test_payload_byte_09_is_exposed_without_interpretation(self):
+        frame = bytes.fromhex("13 BE 31 00 66 36 5B 10 1D 97 03")
+        self.assertEqual(payload_byte_09(frame), 0x97)
+        with self.assertRaises(ValueError):
+            payload_byte_09(frame[:-1])
+
     def test_house_tank_byte9_calibration_examples(self):
         points = parse_calibration_points("151:66.1, 152:66.3, 156:67.4, 158:67.5")
         for byte_09, expected in ((151, 66.1), (152, 66.3), (156, 67.4), (158, 67.5)):

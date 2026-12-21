@@ -9,6 +9,8 @@ a packet arrives. It also exposes **Tank level guess (unverified)**,
 **Tank level (calibrated)**, and **Temperature guess (unverified)**.
 **Advertisement payload (masked)** stores each distinct manufacturer payload
 in Home Assistant history for later comparison.
+**Payload byte 9 (unverified)** separately stores that byte's integer value in
+history when it changes, making it easier to graph against the phone app.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
@@ -35,6 +37,8 @@ repeated advertisements are deduplicated. Bytes 5–7 are hidden because they
 contain the device-address suffix. This is the parsed manufacturer payload,
 not the complete over-the-air frame or any GATT data. **Last seen** continues
 to record reception times independently.
+The byte-9 sensor records only changes in that byte (repeated identical values
+are deduplicated); it has no unit and does not convert the value to a percentage.
 
 ## Calibrate tank level per GaugeLink
 
