@@ -38,22 +38,24 @@ to record reception times independently.
 
 ## Calibrate tank level per GaugeLink
 
-Open the integration entry's **Configure** options and enter comma-separated
-`candidate-reading:percent` pairs captured from the same GaugeLink and phone app,
-for example:
+Open the integration entry's **Configure** options, choose **Payload byte 9
+(unverified)**, and enter comma-separated `byte-value:percent` pairs for that
+same GaugeLink:
 
 ```text
-44:66.5, 51:67.5
+151:66.1, 152:66.3, 156:67.4, 158:67.5
 ```
 
+The `152:66.3` point is the midpoint of two near-matched app readings (66.2%
+and 66.4%) with the same byte-9 value. Treat this as a provisional House Tank
+curve, not protocol truth.
+
 The calibrated sensor linearly interpolates between the supplied points and
-displays `unknown` below the lowest or above the highest calibrated raw value.
-It does not extrapolate or clamp. Use points from across the useful operating
-range for better coverage; two nearby readings calibrate only a narrow band.
-Each gauge needs its own calibration because mechanical dial scales can differ.
-This only calibrates the current bytes-2–3 candidate; it does not validate that
-field as level. Leave the options field empty to disable calibration. The
-guesses remain available separately, clearly marked unverified.
+displays `unknown` below the lowest or above the highest calibrated byte-9 value.
+It does not extrapolate or clamp. These House Tank points cover only the observed
+66.1–67.5% range; they are not a decoded protocol or a universal mapping. Each
+GaugeLink needs its own calibration. The existing bytes-2–3 candidate remains
+available as an option and as a separate unverified guess.
 
 The phone-app readings and packet captures collected so far do not establish
 which payload bytes encode tank level, battery, or temperature. In particular,

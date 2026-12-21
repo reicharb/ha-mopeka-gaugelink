@@ -6,6 +6,14 @@ DOMAIN = "mopeka_gaugelink"
 COMPANY = 0x0C7C
 SERVICE = "0000fee5-0000-1000-8000-00805f9b34fb"
 CONF_CALIBRATION_POINTS = "calibration_points"
+CONF_CALIBRATION_SOURCE = "calibration_source"
+CALIBRATION_SOURCE_BYTES_02_03 = "bytes_02_03"
+CALIBRATION_SOURCE_BYTE_09 = "byte_09"
+DEFAULT_CALIBRATION_SOURCE = CALIBRATION_SOURCE_BYTES_02_03
+CALIBRATION_SOURCES = {
+    CALIBRATION_SOURCE_BYTES_02_03: "Candidate bytes 2–3 (unverified)",
+    CALIBRATION_SOURCE_BYTE_09: "Payload byte 9 (unverified)",
+}
 
 
 def estimate_from_frame(data: bytes) -> tuple[int, int | None]:
@@ -13,6 +21,13 @@ def estimate_from_frame(data: bytes) -> tuple[int, int | None]:
     raw = int.from_bytes(data[2:4], "little")
     percent = raw + 22
     return raw, percent if 0 <= percent <= 100 else None
+
+
+def calibration_reading(data: bytes, source: str) -> int:
+    """Return a selected candidate input; neither source is protocol-verified."""
+    if source == CALIBRATION_SOURCE_BYTE_09:
+        return data[9]
+    return int.from_bytes(data[2:4], "little")
 
 
 def estimated_temperature_c(data: bytes) -> int:

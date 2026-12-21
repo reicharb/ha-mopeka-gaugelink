@@ -17,7 +17,10 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
 
 from .protocol import (
+    CALIBRATION_SOURCES,
     CONF_CALIBRATION_POINTS,
+    CONF_CALIBRATION_SOURCE,
+    DEFAULT_CALIBRATION_SOURCE,
     DOMAIN,
     diagnostic_frame,
     parse_calibration_points,
@@ -87,7 +90,10 @@ class GaugeLinkOptionsFlow(OptionsFlowWithReload):
             except ValueError:
                 return self.async_show_form(
                     step_id="init",
-                    data_schema=self._options_schema(user_input[CONF_CALIBRATION_POINTS]),
+                    data_schema=self._options_schema(
+                        user_input[CONF_CALIBRATION_POINTS],
+                        user_input[CONF_CALIBRATION_SOURCE],
+                    ),
                     errors={"base": "invalid_calibration"},
                 )
             return self.async_create_entry(data=user_input)
@@ -95,15 +101,27 @@ class GaugeLinkOptionsFlow(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="init",
             data_schema=self._options_schema(
-                self.config_entry.options.get(CONF_CALIBRATION_POINTS, "")
+                self.config_entry.options.get(CONF_CALIBRATION_POINTS, ""),
+                self.config_entry.options.get(
+                    CONF_CALIBRATION_SOURCE, DEFAULT_CALIBRATION_SOURCE
+                ),
             ),
         )
 
-    def _options_schema(self, current: str) -> probatio.Schema:
+    def _options_schema(self, current: str, current_source: str) -> probatio.Schema:
         """Build a form with this entry's current calibration value."""
         schema = probatio.Schema(
-            {probatio.Required(CONF_CALIBRATION_POINTS, default=""): str}
+            {
+                probatio.Required(
+                    CONF_CALIBRATION_SOURCE, default=DEFAULT_CALIBRATION_SOURCE
+                ): probatio.In(CALIBRATION_SOURCES),
+                probatio.Required(CONF_CALIBRATION_POINTS, default=""): str,
+            }
         )
         return self.add_suggested_values_to_schema(
-            schema, {CONF_CALIBRATION_POINTS: current}
+            schema,
+            {
+                CONF_CALIBRATION_POINTS: current,
+                CONF_CALIBRATION_SOURCE: current_source,
+            },
         )

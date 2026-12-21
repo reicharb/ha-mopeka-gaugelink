@@ -14,8 +14,11 @@ from homeassistant.util import dt as dt_util
 from .protocol import (
     COMPANY,
     CONF_CALIBRATION_POINTS,
+    CONF_CALIBRATION_SOURCE,
+    DEFAULT_CALIBRATION_SOURCE,
     diagnostic_frame,
     diagnostic_payload_bytes,
+    calibration_reading,
     estimate_from_frame,
     estimated_temperature_c,
     interpolate_calibration,
@@ -79,7 +82,13 @@ async def async_setup_entry(
     except ValueError:
         points = ()
     async_add_entities(
-        GaugeLinkSensor(entry.unique_id, desc, points) for desc in SENSORS
+        GaugeLinkSensor(
+            entry.unique_id,
+            desc,
+            points,
+            entry.options.get(CONF_CALIBRATION_SOURCE, DEFAULT_CALIBRATION_SOURCE),
+        )
+        for desc in SENSORS
     )
 
 
@@ -95,10 +104,12 @@ class GaugeLinkSensor(SensorEntity):
         address: str,
         description: SensorEntityDescription,
         calibration_points: tuple[tuple[int, float], ...] = (),
+        calibration_source: str = DEFAULT_CALIBRATION_SOURCE,
     ) -> None:
         self.entity_description = description
         self._address = address
         self._calibration_points = calibration_points
+        self._calibration_source = calibration_source
         self._last_frame_time = float("-inf")
         self._attr_unique_id = f"{address}_{description.key}"
         self._attr_device_info = DeviceInfo(connections={(CONNECTION_BLUETOOTH, address)})
@@ -129,13 +140,17 @@ class GaugeLinkSensor(SensorEntity):
             "tank_level_estimate",
             "tank_level_calibrated",
         ):
-            raw, value = estimate_from_frame(info.manufacturer_data[COMPANY])
+            data = info.manufacturer_data[COMPANY]
+            raw, value = estimate_from_frame(data)
+            calibration_raw = calibration_reading(data, self._calibration_source)
             attributes = {
                 "raw_reading": raw,
                 "candidate_bytes_02_03": list(
                     info.manufacturer_data[COMPANY][2:4]
                 ),
                 "candidate_little_endian_value": raw,
+                "calibration_source": self._calibration_source,
+                "calibration_reading": calibration_raw,
                 "masked_packet": masked,
                 "manufacturer_data_bytes": diagnostic_payload_bytes(
                     info.manufacturer_data[COMPANY]
@@ -148,7 +163,9 @@ class GaugeLinkSensor(SensorEntity):
             attributes_changed = self.extra_state_attributes != attributes
             self._attr_extra_state_attributes = attributes
             if self.entity_description.key == "tank_level_calibrated":
-                value = interpolate_calibration(raw, self._calibration_points)
+                value = interpolate_calibration(
+                    calibration_raw, self._calibration_points
+                )
         elif self.entity_description.key == "temperature_estimate":
             value = estimated_temperature_c(info.manufacturer_data[COMPANY])
         elif self.entity_description.key == "raw_advertisement":

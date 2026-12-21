@@ -32,14 +32,15 @@
     "step": {
       "init": {
         "title": "Tank level calibration",
-        "description": "Enter candidate raw:percent pairs observed on this GaugeLink and the phone app, such as 44:66.5, 51:67.5. The candidate raw value assumes manufacturer bytes 2–3 are a little-endian reading; that assumption is unverified. At least two different raw readings are required. The calibrated entity is unknown outside the entered range.",
+        "description": "Choose a candidate payload field, then enter field-value:percent pairs observed on this GaugeLink and the phone app. Byte 9 examples: 151:66.1, 152:66.3, 156:67.4, 158:67.5. Neither field is protocol-verified. At least two different values are required. The calibrated entity is unknown outside the entered range.",
         "data": {
+          "calibration_source": "Candidate field",
           "calibration_points": "Calibration points (raw:percent)"
         }
       }
     },
     "error": {
-      "invalid_calibration": "Enter at least two valid candidate-reading pairs, for example 44:66.5, 51:67.5. Readings must be different and percentages must be from 0 to 100."
+      "invalid_calibration": "Enter at least two valid candidate-reading pairs with different values and percentages from 0 to 100."
     }
   }
 }

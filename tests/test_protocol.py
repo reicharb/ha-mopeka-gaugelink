@@ -8,6 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components/
 from protocol import (
     COMPANY,
     SERVICE,
+    CALIBRATION_SOURCE_BYTE_09,
+    CALIBRATION_SOURCE_BYTES_02_03,
+    calibration_reading,
     diagnostic_frame,
     estimate_from_frame,
     estimated_temperature_c,
@@ -18,6 +21,25 @@ from protocol import (
 
 
 class GaugeLinkFrames(unittest.TestCase):
+    def test_house_tank_byte9_calibration_examples(self):
+        points = parse_calibration_points("151:66.1, 152:66.3, 156:67.4, 158:67.5")
+        for byte_09, expected in ((151, 66.1), (152, 66.3), (156, 67.4), (158, 67.5)):
+            frame = bytes.fromhex("13 BE 31 00 66 36 5B 10 FD") + bytes(
+                [byte_09, 0x03]
+            )
+            reading = calibration_reading(frame, CALIBRATION_SOURCE_BYTE_09)
+            self.assertEqual(reading, byte_09)
+            self.assertEqual(interpolate_calibration(reading, points), expected)
+        self.assertIsNone(interpolate_calibration(150, points))
+        self.assertIsNone(interpolate_calibration(159, points))
+
+    def test_selectable_calibration_readings(self):
+        frame = bytes.fromhex("13 BE 31 00 66 36 5B 10 FD 97 03")
+        self.assertEqual(
+            calibration_reading(frame, CALIBRATION_SOURCE_BYTES_02_03), 49
+        )
+        self.assertEqual(calibration_reading(frame, CALIBRATION_SOURCE_BYTE_09), 151)
+
     def test_diagnostic_bytes_expose_payload_but_mask_address(self):
         frame = bytes.fromhex("13 BE 30 00 66 36 5B 10 1D 98 03")
         self.assertEqual(
