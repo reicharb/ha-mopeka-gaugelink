@@ -46,6 +46,12 @@ SENSORS = (
         suggested_display_precision=1,
     ),
     SensorEntityDescription(
+        key="raw_advertisement",
+        translation_key="raw_advertisement",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:bluetooth",
+    ),
+    SensorEntityDescription(
         key="signal_strength",
         translation_key="signal_strength",
         device_class=SensorDeviceClass.SIGNAL_STRENGTH,
@@ -145,6 +151,8 @@ class GaugeLinkSensor(SensorEntity):
                 value = interpolate_calibration(raw, self._calibration_points)
         elif self.entity_description.key == "temperature_estimate":
             value = estimated_temperature_c(info.manufacturer_data[COMPANY])
+        elif self.entity_description.key == "raw_advertisement":
+            value = masked
         elif self.entity_description.key == "signal_strength":
             value = info.rssi
         else:

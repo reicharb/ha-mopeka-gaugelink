@@ -7,6 +7,8 @@ and download a masked packet sample. The device has two diagnostic entities:
 last observation if the gauge goes quiet and may be unknown after startup until
 a packet arrives. It also exposes **Tank level guess (unverified)**,
 **Tank level (calibrated)**, and **Temperature guess (unverified)**.
+**Advertisement payload (masked)** stores each distinct manufacturer payload
+in Home Assistant history for later comparison.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
@@ -26,6 +28,13 @@ level-guess input explicit; the bytes are not confirmed to represent level.
 `raw_reading`, both guesses, and the calibrated-candidate sensor are
 interpretations, not decoded protocol fields. Compare the byte attributes and
 **Last seen** with the phone app's percentage and update time.
+
+The **Advertisement payload (masked)** sensor stores the latest payload as its
+state. History records a new row when the masked payload changes; identical
+repeated advertisements are deduplicated. Bytes 5–7 are hidden because they
+contain the device-address suffix. This is the parsed manufacturer payload,
+not the complete over-the-air frame or any GATT data. **Last seen** continues
+to record reception times independently.
 
 ## Calibrate tank level per GaugeLink
 

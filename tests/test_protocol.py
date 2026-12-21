@@ -82,10 +82,8 @@ class GaugeLinkFrames(unittest.TestCase):
     def test_observed_variants_mask_embedded_identifier(self):
         for middle, tail in [("53", "FD 97 03"), ("52", "3D 98 03"), ("53", "1D 98 03")]:
             frame = bytes.fromhex(f"13 BF 2D 00 {middle} AA BB CC {tail}")
-            self.assertEqual(
-                diagnostic_frame({COMPANY: frame}, [SERVICE]),
-                f"13 BF 2D 00 {middle} XX XX XX {tail}",
-            )
+            expected = f"13 BF 2D 00 {middle} XX XX XX {tail}"
+            self.assertEqual(diagnostic_frame({COMPANY: frame}, [SERVICE]), expected)
 
     def test_pro_plus_does_not_match(self):
         self.assertIsNone(diagnostic_frame({0x0059: bytes.fromhex("08") + bytes(9)}, [SERVICE]))
