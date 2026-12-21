@@ -46,12 +46,13 @@ are deduplicated); it has no unit and does not convert the value to a percentage
 
 When the Co-Pilot app shows the reading you want to compare, enter that value in
 **Phone app level input** and press **Capture comparison sample**. The button
-saves the app percentage with the latest matching BLE payload, RSSI, and packet
-age in the sample sensor's attributes/history. It only accepts a packet received
-within the last 10 seconds. The sample also records how long ago the phone value
-was entered, so confirm the displayed input is the reading you intend to pair.
-If `status` says `packet_stale`, try the capture button again after a recent
-advertisement arrives.
+saves the app percentage with the next matching BLE advertisement, RSSI, packet
+age, and capture time in the sample sensor's attributes/history. It waits up to
+30 seconds for a new packet instead of pairing against a potentially stale
+cached advertisement. The button press confirms the displayed phone value is
+the one you intend to pair; the sample records when that number input was last
+set. If `status` says `advertisement_timeout`, try again while the proxy is
+hearing the GaugeLink.
 
 This is a manual label plus a passive advertisement capture. It does not record
 the phone's GATT exchange or prove which packet field the app uses.

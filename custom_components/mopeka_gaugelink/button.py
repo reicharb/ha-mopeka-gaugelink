@@ -1,12 +1,13 @@
 """Button for saving a synchronized phone-app/Bluetooth comparison sample."""
 
+import asyncio
 from datetime import timedelta
 
 from homeassistant.components import bluetooth
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -14,7 +15,6 @@ from homeassistant.util import dt as dt_util
 
 from .protocol import (
     COMPANY,
-    COMPARISON_MAX_PACKET_AGE_SECONDS,
     DOMAIN,
     diagnostic_frame,
     diagnostic_payload_bytes,
@@ -66,53 +66,44 @@ class CaptureComparisonButton(ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        """Save the entered phone reading with the latest fresh BLE payload."""
-        captured_at = dt_util.utcnow()
+        """Wait briefly for a fresh advertisement and pair it with the app value."""
+        requested_at = dt_util.utcnow()
+        request_started = bluetooth.MONOTONIC_TIME()
         app_percent = self._runtime.get("phone_app_percent")
         app_entered_at = self._runtime.get("phone_app_entered_at")
         if app_percent is None or app_entered_at is None:
             self._publish(
                 {
                     "status": "enter_phone_reading_first",
-                    "captured_at": captured_at.isoformat(),
+                    "requested_at": requested_at.isoformat(),
                 }
             )
             return
 
-        app_age = max(0, bluetooth.MONOTONIC_TIME() - app_entered_at)
-
-        info = bluetooth.async_last_service_info(
-            self.hass, self._address, connectable=False
-        )
+        info = await self._async_wait_for_matching_advertisement()
+        capture_wait = max(0, bluetooth.MONOTONIC_TIME() - request_started)
         if info is None:
             self._publish(
                 {
-                    "status": "no_cached_advertisement",
-                    "captured_at": captured_at.isoformat(),
+                    "status": "advertisement_timeout",
+                    "requested_at": requested_at.isoformat(),
+                    "capture_wait_seconds": round(capture_wait, 1),
                     "phone_app_percent": app_percent,
                 }
             )
             return
 
+        captured_at = dt_util.utcnow()
+        packet_age = max(0, bluetooth.MONOTONIC_TIME() - info.time)
         masked = diagnostic_frame(info.manufacturer_data, info.service_uuids)
         if masked is None:
             self._publish(
                 {
                     "status": "latest_packet_does_not_match",
+                    "requested_at": requested_at.isoformat(),
                     "captured_at": captured_at.isoformat(),
                     "phone_app_percent": app_percent,
-                }
-            )
-            return
-
-        packet_age = max(0, bluetooth.MONOTONIC_TIME() - info.time)
-        if packet_age > COMPARISON_MAX_PACKET_AGE_SECONDS:
-            self._publish(
-                {
-                    "status": "packet_stale",
-                    "captured_at": captured_at.isoformat(),
-                    "phone_app_percent": app_percent,
-                    "packet_age_seconds": round(packet_age, 1),
+                    "capture_wait_seconds": round(capture_wait, 1),
                 }
             )
             return
@@ -121,9 +112,11 @@ class CaptureComparisonButton(ButtonEntity):
         self._publish(
             {
                 "status": "captured",
+                "requested_at": requested_at.isoformat(),
                 "captured_at": captured_at.isoformat(),
                 "phone_app_percent": app_percent,
-                "phone_reading_age_seconds": round(app_age, 1),
+                "phone_value_last_set_at": app_entered_at,
+                "capture_wait_seconds": round(capture_wait, 1),
                 "packet_received_at": (
                     captured_at - timedelta(seconds=packet_age)
                 ).isoformat(),
@@ -133,6 +126,31 @@ class CaptureComparisonButton(ButtonEntity):
                 "manufacturer_data_bytes": diagnostic_payload_bytes(payload),
             }
         )
+
+    async def _async_wait_for_matching_advertisement(self):
+        """Wait for a new matching advertisement instead of using a cached frame."""
+        result: asyncio.Future = self.hass.loop.create_future()
+
+        @callback
+        def _on_advertisement(info) -> None:
+            if (
+                info.address == self._address
+                and not bluetooth.async_advertisement_restored(self.hass, info)
+                and diagnostic_frame(info.manufacturer_data, info.service_uuids)
+                is not None
+                and not result.done()
+            ):
+                result.set_result(info)
+
+        unsubscribe = bluetooth.async_register_advertisement_callback(
+            self.hass, _on_advertisement, self._address
+        )
+        try:
+            return await asyncio.wait_for(result, timeout=30)
+        except TimeoutError:
+            return None
+        finally:
+            unsubscribe()
 
     def _publish(self, sample: dict) -> None:
         """Send the sample to the history entity."""
