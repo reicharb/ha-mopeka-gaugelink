@@ -11,6 +11,8 @@ a packet arrives. It also exposes **Tank level guess (unverified)**,
 in Home Assistant history for later comparison.
 **Payload byte 9 (unverified)** separately stores that byte's integer value in
 history when it changes, making it easier to graph against the phone app.
+The **Phone app level input**, **Capture comparison sample** button, and
+**Phone/Bluetooth comparison sample** sensor let you save a time-paired sample.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
@@ -39,6 +41,19 @@ not the complete over-the-air frame or any GATT data. **Last seen** continues
 to record reception times independently.
 The byte-9 sensor records only changes in that byte (repeated identical values
 are deduplicated); it has no unit and does not convert the value to a percentage.
+
+## Capture a phone-app comparison
+
+When the Co-Pilot app shows a fresh tank percentage, enter that value in
+**Phone app level input** and press **Capture comparison sample** within two
+minutes. The button saves the app percentage with the latest matching BLE
+payload, RSSI, and packet age in the sample sensor's attributes/history. It only
+accepts a packet received within the last 10 seconds. If the sample sensor's
+`status` says `packet_stale`, try the capture button again; if it says
+`phone_reading_stale`, enter the app value again first.
+
+This is a manual label plus a passive advertisement capture. It does not record
+the phone's GATT exchange or prove which packet field the app uses.
 
 ## Calibrate tank level per GaugeLink
 

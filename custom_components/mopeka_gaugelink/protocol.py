@@ -10,10 +10,18 @@ CONF_CALIBRATION_SOURCE = "calibration_source"
 CALIBRATION_SOURCE_BYTES_02_03 = "bytes_02_03"
 CALIBRATION_SOURCE_BYTE_09 = "byte_09"
 DEFAULT_CALIBRATION_SOURCE = CALIBRATION_SOURCE_BYTES_02_03
+COMPARISON_MAX_PACKET_AGE_SECONDS = 10
+COMPARISON_MAX_APP_AGE_SECONDS = 120
+COMPARISON_SAMPLE_SIGNAL_PREFIX = f"{DOMAIN}_comparison_sample"
 CALIBRATION_SOURCES = {
     CALIBRATION_SOURCE_BYTES_02_03: "Candidate bytes 2–3 (unverified)",
     CALIBRATION_SOURCE_BYTE_09: "Payload byte 9 (unverified)",
 }
+
+
+def comparison_signal(entry_id: str) -> str:
+    """Return the dispatcher signal for phone-app comparison captures."""
+    return f"{COMPARISON_SAMPLE_SIGNAL_PREFIX}_{entry_id}"
 
 
 def estimate_from_frame(data: bytes) -> tuple[int, int | None]:

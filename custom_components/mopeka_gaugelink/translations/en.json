@@ -6,8 +6,15 @@
       "temperature_estimate": {"name": "Temperature guess (unverified)"},
       "raw_advertisement": {"name": "Advertisement payload (masked)"},
       "payload_byte_09": {"name": "Payload byte 9 (unverified)"},
+      "comparison_sample": {"name": "Phone/Bluetooth comparison sample"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
+    },
+    "number": {
+      "phone_app_percent": {"name": "Phone app level input"}
+    },
+    "button": {
+      "capture_comparison_sample": {"name": "Capture comparison sample"}
     }
   },
   "config": {
