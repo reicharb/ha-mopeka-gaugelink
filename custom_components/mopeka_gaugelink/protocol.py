@@ -70,3 +70,14 @@ def diagnostic_frame(
     return " ".join(
         "XX" if 5 <= i <= 7 else f"{value:02X}" for i, value in enumerate(data)
     )
+
+
+def diagnostic_payload_bytes(data: bytes) -> dict[str, int]:
+    """Expose observed payload bytes while withholding the embedded address suffix."""
+    if len(data) != 11:
+        return {}
+    return {
+        f"payload_byte_{index:02d}": value
+        for index, value in enumerate(data)
+        if not 5 <= index <= 7
+    }

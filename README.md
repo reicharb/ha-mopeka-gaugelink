@@ -5,29 +5,33 @@ and download a masked packet sample. The device has two diagnostic entities:
 **Bluetooth signal strength** (dBm at the receiving scanner) and **Last seen**
 (the time Home Assistant last received a matching advertisement). They keep the
 last observation if the gauge goes quiet and may be unknown after startup until
-a packet arrives. It also exposes **Tank level estimate (uncalibrated)**,
-**Tank level (calibrated)**, and **Temperature estimate (experimental)**.
+a packet arrives. It also exposes **Tank level guess (unverified)**,
+**Tank level (calibrated)**, and **Temperature guess (unverified)**.
 Existing Pro Plus entities are independent. No pairing or proxy firmware change
 is required.
 
-## Compare the estimates with the app
+## Compare the guesses with the app
 
-The uncalibrated estimate reads manufacturer bytes 2–3 (zero-based, unsigned little-endian)
-and adds 22. In one capture, raw **45** coincided with **67%** in the GaugeLink
-phone app. Neither the field nor its scale is verified. For example, raw 46
-predicts 68%; the estimate cannot represent levels below 22% with this formula.
-A prediction outside 0–100% displays as `unknown`, with the raw value retained.
+The level guess reads manufacturer bytes 2–3 (zero-based, unsigned little-endian)
+and adds 22. The temperature guess applies `(byte[2] & 0x7F) - 40` °C, borrowed
+from a different Mopeka sensor family. Neither formula is validated for GaugeLink;
+the level guess has disagreed with the phone app.
 
-On the GaugeLink device page, open the estimate and expand **Attributes** to
-find `raw_reading` and `masked_packet` (the latest matching packet, with the
-address suffix hidden). For a useful comparison, record these attributes and the
-app's update time and percentage alongside **Last seen** and
-the estimated percentage. No Pro Plus sensor is needed for this comparison.
+On the GaugeLink device page, open the level guess and expand **Attributes**.
+`manufacturer_data_bytes` lists each observed manufacturer payload byte by
+zero-based offset, except offsets 5–7, which are masked because they contain the
+device-address suffix. `masked_packet` shows the same payload in hex.
+`candidate_bytes_02_03` and `candidate_little_endian_value` make the current
+level-guess input explicit; the bytes are not confirmed to represent level.
+`raw_reading`, both guesses, and the calibrated-candidate sensor are
+interpretations, not decoded protocol fields. Compare the byte attributes and
+**Last seen** with the phone app's percentage and update time.
 
 ## Calibrate tank level per GaugeLink
 
 Open the integration entry's **Configure** options and enter comma-separated
-`raw:percent` pairs captured from the same GaugeLink and phone app, for example:
+`candidate-reading:percent` pairs captured from the same GaugeLink and phone app,
+for example:
 
 ```text
 44:66.5, 51:67.5
@@ -38,15 +42,17 @@ displays `unknown` below the lowest or above the highest calibrated raw value.
 It does not extrapolate or clamp. Use points from across the useful operating
 range for better coverage; two nearby readings calibrate only a narrow band.
 Each gauge needs its own calibration because mechanical dial scales can differ.
-Leave the options field empty to disable calibration. The uncalibrated
-`raw + 22` entity remains available separately for comparison.
+This only calibrates the current bytes-2–3 candidate; it does not validate that
+field as level. Leave the options field empty to disable calibration. The
+guesses remain available separately, clearly marked unverified.
 
-The temperature estimate uses `(byte[2] & 0x7F) - 40` °C, borrowing the Pro
-family's formula. Home Assistant displays the configured temperature unit:
-byte 44 gives 4.0°C or 39.2°F. This mapping is unverified for GaugeLink. The
-level and temperature estimates are not independent measurements. In one test
-the app stayed at 66.5% while raw moved from 44 to 42; on another tank raw 52
-predicted 74% while the app showed 29%.
+The phone-app readings and packet captures collected so far do not establish
+which payload bytes encode tank level, battery, or temperature. In particular,
+the same app level has appeared with different values in bytes 2–3. The
+advertisement signature is based on observed devices, not a published protocol
+specification. Near-matched samples have shown app readings of 67.4%, 66.4%,
+and 66.2% alongside candidate values 44, 42, and 48 respectively; this is not
+enough evidence to assign semantics to those bytes.
 
 ## Install (Home Assistant 2026.12+)
 

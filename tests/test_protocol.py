@@ -13,10 +13,28 @@ from protocol import (
     estimated_temperature_c,
     interpolate_calibration,
     parse_calibration_points,
+    diagnostic_payload_bytes,
 )
 
 
 class GaugeLinkFrames(unittest.TestCase):
+    def test_diagnostic_bytes_expose_payload_but_mask_address(self):
+        frame = bytes.fromhex("13 BE 30 00 66 36 5B 10 1D 98 03")
+        self.assertEqual(
+            diagnostic_payload_bytes(frame),
+            {
+                "payload_byte_00": 0x13,
+                "payload_byte_01": 0xBE,
+                "payload_byte_02": 0x30,
+                "payload_byte_03": 0x00,
+                "payload_byte_04": 0x66,
+                "payload_byte_08": 0x1D,
+                "payload_byte_09": 0x98,
+                "payload_byte_10": 0x03,
+            },
+        )
+        self.assertEqual(diagnostic_payload_bytes(frame[:-1]), {})
+
     def test_calibration_interpolates_and_rounds(self):
         points = parse_calibration_points("51:67.5, 44:66.5, 60:70")
         self.assertEqual(points, ((44, 66.5), (51, 67.5), (60, 70.0)))

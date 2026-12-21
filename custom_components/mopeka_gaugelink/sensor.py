@@ -15,6 +15,7 @@ from .protocol import (
     COMPANY,
     CONF_CALIBRATION_POINTS,
     diagnostic_frame,
+    diagnostic_payload_bytes,
     estimate_from_frame,
     estimated_temperature_c,
     interpolate_calibration,
@@ -125,7 +126,14 @@ class GaugeLinkSensor(SensorEntity):
             raw, value = estimate_from_frame(info.manufacturer_data[COMPANY])
             attributes = {
                 "raw_reading": raw,
+                "candidate_bytes_02_03": list(
+                    info.manufacturer_data[COMPANY][2:4]
+                ),
+                "candidate_little_endian_value": raw,
                 "masked_packet": masked,
+                "manufacturer_data_bytes": diagnostic_payload_bytes(
+                    info.manufacturer_data[COMPANY]
+                ),
                 "calibration_points": [
                     {"raw": point_raw, "percent": percent}
                     for point_raw, percent in self._calibration_points

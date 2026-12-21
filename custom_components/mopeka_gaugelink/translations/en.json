@@ -1,9 +1,9 @@
 {
   "entity": {
     "sensor": {
-      "tank_level_estimate": {"name": "Tank level estimate (uncalibrated)"},
-      "tank_level_calibrated": {"name": "Tank level (calibrated)"},
-      "temperature_estimate": {"name": "Temperature estimate (experimental)"},
+      "tank_level_estimate": {"name": "Tank level guess (unverified)"},
+      "tank_level_calibrated": {"name": "Tank level (calibrated candidate)"},
+      "temperature_estimate": {"name": "Temperature guess (unverified)"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
     }
@@ -31,14 +31,14 @@
     "step": {
       "init": {
         "title": "Tank level calibration",
-        "description": "Enter raw:percent pairs observed on this GaugeLink and the phone app, such as 44:66.5, 51:67.5. At least two different raw readings are required. The calibrated entity is unknown outside the entered range.",
+        "description": "Enter candidate raw:percent pairs observed on this GaugeLink and the phone app, such as 44:66.5, 51:67.5. The candidate raw value assumes manufacturer bytes 2–3 are a little-endian reading; that assumption is unverified. At least two different raw readings are required. The calibrated entity is unknown outside the entered range.",
         "data": {
           "calibration_points": "Calibration points (raw:percent)"
         }
       }
     },
     "error": {
-      "invalid_calibration": "Enter at least two valid pairs, for example 44:66.5, 51:67.5. Raw readings must be different and percentages must be from 0 to 100."
+      "invalid_calibration": "Enter at least two valid candidate-reading pairs, for example 44:66.5, 51:67.5. Readings must be different and percentages must be from 0 to 100."
     }
   }
 }
