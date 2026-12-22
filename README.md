@@ -54,6 +54,12 @@ the one you intend to pair; the sample records when that number input was last
 set. If `status` says `advertisement_timeout`, try again while the proxy is
 hearing the GaugeLink.
 
+The **Phone vs Bluetooth difference** sensor shows phone percent minus the
+uncalibrated HA level guess at the moment of capture, in percentage points. Its
+attributes include the guess, byte 9, the packet, and the capture time. The guess
+is unverified, so this measures how far the current formula is from the app; it
+does not validate that formula.
+
 This is a manual label plus a passive advertisement capture. It does not record
 the phone's GATT exchange or prove which packet field the app uses.
 

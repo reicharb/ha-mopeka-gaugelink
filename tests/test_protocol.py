@@ -18,10 +18,16 @@ from protocol import (
     parse_calibration_points,
     diagnostic_payload_bytes,
     payload_byte_09,
+    comparison_difference,
 )
 
 
 class GaugeLinkFrames(unittest.TestCase):
+    def test_comparison_difference_uses_phone_minus_ha_guess(self):
+        self.assertEqual(comparison_difference(66.3, 64.0), 2.3)
+        self.assertEqual(comparison_difference(66.3, 66.3), 0.0)
+        self.assertIsNone(comparison_difference(66.3, None))
+
     def test_payload_byte_09_is_exposed_without_interpretation(self):
         frame = bytes.fromhex("13 BE 31 00 66 36 5B 10 1D 97 03")
         self.assertEqual(payload_byte_09(frame), 0x97)

@@ -102,6 +102,9 @@ async def async_setup_entry(
     entities.append(
         PhoneAppComparisonSampleSensor(entry.unique_id, entry.entry_id)
     )
+    entities.append(
+        PhoneVsBluetoothDifferenceSensor(entry.unique_id, entry.entry_id)
+    )
     async_add_entities(entities)
 
 
@@ -223,5 +226,39 @@ class PhoneAppComparisonSampleSensor(SensorEntity):
     def _handle_sample(self, sample: dict) -> None:
         """Publish the phone reading and the packet captured beside it."""
         self._attr_native_value = sample.get("phone_app_percent")
+        self._attr_extra_state_attributes = sample
+        self.async_write_ha_state()
+
+
+class PhoneVsBluetoothDifferenceSensor(SensorEntity):
+    """Show phone percent minus the uncalibrated HA guess for each capture."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_native_unit_of_measurement = "%"
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, address: str, entry_id: str) -> None:
+        self._entry_id = entry_id
+        self._attr_unique_id = f"{address}_phone_vs_bluetooth_difference"
+        self._attr_device_info = DeviceInfo(
+            connections={(CONNECTION_BLUETOOTH, address)}
+        )
+        self._attr_native_value = None
+        self._attr_extra_state_attributes = {"status": "awaiting_capture"}
+
+    async def async_added_to_hass(self) -> None:
+        """Listen for comparison captures from the button entity."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, comparison_signal(self._entry_id), self._handle_sample
+            )
+        )
+
+    @callback
+    def _handle_sample(self, sample: dict) -> None:
+        """Show the phone-minus-HA difference and the capture details."""
+        self._attr_native_value = sample.get("difference_points")
         self._attr_extra_state_attributes = sample
         self.async_write_ha_state()

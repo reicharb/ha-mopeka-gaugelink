@@ -7,6 +7,7 @@
       "raw_advertisement": {"name": "Advertisement payload (masked)"},
       "payload_byte_09": {"name": "Payload byte 9 (unverified)"},
       "comparison_sample": {"name": "Phone/Bluetooth comparison sample"},
+      "phone_vs_bluetooth_difference": {"name": "Phone vs Bluetooth difference"},
       "signal_strength": {"name": "Bluetooth signal strength"},
       "last_seen": {"name": "Last seen"}
     },

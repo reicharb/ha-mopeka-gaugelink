@@ -48,6 +48,13 @@ def estimated_temperature_c(data: bytes) -> int:
     return (data[2] & 0x7F) - 40
 
 
+def comparison_difference(phone_percent: float, ha_percent: float | None) -> float | None:
+    """Return phone minus Home Assistant percent, or None when HA has no value."""
+    if ha_percent is None:
+        return None
+    return round(phone_percent - ha_percent, 1)
+
+
 def parse_calibration_points(value: str) -> tuple[tuple[int, float], ...]:
     """Parse comma-separated raw:percentage pairs for one physical gauge."""
     if not value.strip():

@@ -16,9 +16,12 @@ from homeassistant.util import dt as dt_util
 from .protocol import (
     COMPANY,
     DOMAIN,
+    comparison_difference,
+    comparison_signal,
     diagnostic_frame,
     diagnostic_payload_bytes,
-    comparison_signal,
+    estimate_from_frame,
+    payload_byte_09,
 )
 
 CAPTURE_SAMPLE = ButtonEntityDescription(
@@ -109,12 +112,16 @@ class CaptureComparisonButton(ButtonEntity):
             return
 
         payload = info.manufacturer_data[COMPANY]
+        _, guess_percent = estimate_from_frame(payload)
         self._publish(
             {
                 "status": "captured",
                 "requested_at": requested_at.isoformat(),
                 "captured_at": captured_at.isoformat(),
                 "phone_app_percent": app_percent,
+                "ha_guess_percent": guess_percent,
+                "difference_points": comparison_difference(app_percent, guess_percent),
+                "payload_byte_09": payload_byte_09(payload),
                 "phone_value_last_set_at": app_entered_at,
                 "capture_wait_seconds": round(capture_wait, 1),
                 "packet_received_at": (
