@@ -78,6 +78,22 @@ SENSORS = (
     ),
 )
 
+COMPARISON_SAMPLE = SensorEntityDescription(
+    key="comparison_sample",
+    translation_key="comparison_sample",
+    native_unit_of_measurement="%",
+    suggested_display_precision=1,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
+PHONE_VS_BLUETOOTH_DIFFERENCE = SensorEntityDescription(
+    key="phone_vs_bluetooth_difference",
+    translation_key="phone_vs_bluetooth_difference",
+    native_unit_of_measurement="%",
+    suggested_display_precision=1,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -205,6 +221,7 @@ class PhoneAppComparisonSampleSensor(SensorEntity):
     _attr_should_poll = False
 
     def __init__(self, address: str, entry_id: str) -> None:
+        self.entity_description = COMPARISON_SAMPLE
         self._entry_id = entry_id
         self._attr_unique_id = f"{address}_phone_app_comparison_sample"
         self._attr_device_info = DeviceInfo(
@@ -239,6 +256,7 @@ class PhoneVsBluetoothDifferenceSensor(SensorEntity):
     _attr_suggested_display_precision = 1
 
     def __init__(self, address: str, entry_id: str) -> None:
+        self.entity_description = PHONE_VS_BLUETOOTH_DIFFERENCE
         self._entry_id = entry_id
         self._attr_unique_id = f"{address}_phone_vs_bluetooth_difference"
         self._attr_device_info = DeviceInfo(

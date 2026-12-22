@@ -55,10 +55,11 @@ set. If `status` says `advertisement_timeout`, try again while the proxy is
 hearing the GaugeLink.
 
 The **Phone vs Bluetooth difference** sensor shows phone percent minus the
-uncalibrated HA level guess at the moment of capture, in percentage points. Its
-attributes include the guess, byte 9, the packet, and the capture time. The guess
-is unverified, so this measures how far the current formula is from the app; it
-does not validate that formula.
+calibrated candidate at capture when configured; otherwise it falls back to the
+unverified bytes-2–3 guess. Its `difference_basis` attribute says which value
+was used. The attributes include both candidates, byte 9, the packet, and the
+capture time. A zero difference at a manually entered calibration point confirms
+the interpolation, not the underlying protocol.
 
 This is a manual label plus a passive advertisement capture. It does not record
 the phone's GATT exchange or prove which packet field the app uses.

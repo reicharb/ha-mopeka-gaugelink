@@ -19,6 +19,7 @@ from protocol import (
     diagnostic_payload_bytes,
     payload_byte_09,
     comparison_difference,
+    paired_level_comparison,
 )
 
 
@@ -27,6 +28,24 @@ class GaugeLinkFrames(unittest.TestCase):
         self.assertEqual(comparison_difference(66.3, 64.0), 2.3)
         self.assertEqual(comparison_difference(66.3, 66.3), 0.0)
         self.assertIsNone(comparison_difference(66.3, None))
+
+    def test_paired_comparison_uses_byte9_calibration_when_available(self):
+        frame = bytes.fromhex("13 BE 29 00 52 36 5B 10 7D 96 03")
+        points = parse_calibration_points("150:66.3, 152:66.4, 156:67.4")
+        sample = paired_level_comparison(66.3, frame, "byte_09", points)
+        self.assertEqual(sample["ha_guess_percent"], 63)
+        self.assertEqual(sample["calibrated_candidate_percent"], 66.3)
+        self.assertEqual(sample["difference_points"], 0.0)
+        self.assertEqual(sample["difference_basis"], "calibrated_byte_09")
+
+    def test_paired_comparison_labels_unconfigured_guess_fallback(self):
+        frame = bytes.fromhex("13 BE 29 00 52 36 5B 10 7D 96 03")
+        sample = paired_level_comparison(66.3, frame, "byte_09", ())
+        self.assertIsNone(sample["calibrated_candidate_percent"])
+        self.assertEqual(sample["difference_points"], 3.3)
+        self.assertEqual(
+            sample["difference_basis"], "unverified_bytes_02_03_guess"
+        )
 
     def test_payload_byte_09_is_exposed_without_interpretation(self):
         frame = bytes.fromhex("13 BE 31 00 66 36 5B 10 1D 97 03")

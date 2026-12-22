@@ -55,6 +55,35 @@ def comparison_difference(phone_percent: float, ha_percent: float | None) -> flo
     return round(phone_percent - ha_percent, 1)
 
 
+def paired_level_comparison(
+    phone_percent: float,
+    data: bytes,
+    calibration_source: str,
+    calibration_points: tuple[tuple[int, float], ...],
+) -> dict[str, int | float | str | None]:
+    """Compare a phone label to calibration, falling back to the old unverified guess."""
+    candidate_raw, unverified_guess = estimate_from_frame(data)
+    calibration_raw = calibration_reading(data, calibration_source)
+    calibrated = interpolate_calibration(calibration_raw, calibration_points)
+    if calibrated is None:
+        reference = unverified_guess
+        basis = "unverified_bytes_02_03_guess"
+    else:
+        reference = calibrated
+        basis = f"calibrated_{calibration_source}"
+
+    return {
+        "ha_guess_percent": unverified_guess,
+        "candidate_bytes_02_03_value": candidate_raw,
+        "calibration_source": calibration_source,
+        "calibration_reading": calibration_raw,
+        "calibrated_candidate_percent": calibrated,
+        "comparison_reference_percent": reference,
+        "difference_points": comparison_difference(phone_percent, reference),
+        "difference_basis": basis,
+    }
+
+
 def parse_calibration_points(value: str) -> tuple[tuple[int, float], ...]:
     """Parse comma-separated raw:percentage pairs for one physical gauge."""
     if not value.strip():
